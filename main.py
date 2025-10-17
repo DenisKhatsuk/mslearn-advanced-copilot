@@ -3,6 +3,7 @@ from os.path import dirname, abspath, join
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi import HTTPException
 
 
 current_dir = dirname(abspath(__file__))
@@ -11,7 +12,6 @@ historical_data = join(current_dir, "weather.json")
 
 app = FastAPI()
 app.mount("/.well-known", StaticFiles(directory=wellknown_path), name="static")
-
 
 # load historical json data and serialize it:
 with open(historical_data, "r") as f:
@@ -30,10 +30,19 @@ def root():
 def countries():
     return list(data.keys())
 
+@app.get('/countries/{country}')
+def cities(country: str):
+    """
+    Return the list of cities for the requested country/region.
+    """
+    if country not in data:
+        raise HTTPException(status_code=404, detail="Country not found")
+    return list(data[country].keys())
 
 @app.get('/countries/{country}/{city}/{month}')
 def monthly_average(country: str, city: str, month: str):
     return data[country][city][month]
+    
 
 # Generate the OpenAPI schema:
 openapi_schema = app.openapi()
